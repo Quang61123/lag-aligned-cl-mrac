@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "Lag-aligned composite-learning MRAC for quadrotors"
+license: MIT
+authors:
+  - family-names: Dao
+    given-names: Xuan-Quy
+abstract: "MATLAB/Simulink and PX4 SITL implementation of a composite-learning MRAC (RBF neural and linear regressors) for quadrotors whose prediction target uses a nominal actuator model, with LQR, MRAC, geometric DOB, INDI and L1 comparators evaluated under a common rotor-command activity limit."
+keywords:
+  - quadrotor
+  - adaptive control
+  - composite learning
+  - neural network
+  - MATLAB
+  - Simulink
+  - PX4

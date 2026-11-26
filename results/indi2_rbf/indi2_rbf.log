@@ -1,0 +1,24 @@
+START 26-Nov-2026 02:09:32 W=C:\Users\quydx\AppData\Local\Temp\clmrac_studies_20261125_123321 NW=6
+RESUME from IR_stage1.csv (312 rows)
+         fam           cand        J        DW7      fc     n_adm    n_cand
+    _____________    ________    ______    ______    ___    _____    ______
+
+    "INDI-2nd"       "60_old"    70.745    9.1605     16     52       144  
+    "Lin-CL-att"     "160"       47.067    12.828    NaN      5        10  
+    "Lin-CL-Both"    "2560"      36.003    12.982    NaN      9        10  
+    "Lin-CL-LPF"     "2560"      35.912    13.005    NaN      9        10  
+
+S2 jobs 180 26-Nov-2026 02:09:34
+QRUN IR_S2_jobs 180/180 results, 0 relaunches, 155.5 s
+         fam           cand        J       bound     npass    ntested
+    _____________    ________    ______    ______    _____    _______
+
+    "INDI-2nd"       "60_old"    70.745    9.2226     10        10   
+    "Lin-CL-att"     "160"       47.067    12.991      3         3   
+    "Lin-CL-Both"    "1280"       37.92    12.941      2         3   
+    "Lin-CL-LPF"     "1280"      37.837    12.969      2         3   
+
+INDI-2nd selection unchanged (archived evaluation applies)
+S3 jobs 630 26-Nov-2026 02:12:10
+QRUN IR_S3_jobs 630/630 results, 0 relaunches, 936.2 s
+COMPLETE 26-Nov-2026 02:27:46

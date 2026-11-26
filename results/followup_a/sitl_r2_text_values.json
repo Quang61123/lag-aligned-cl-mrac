@@ -1,0 +1,12 @@
+{
+ "lqr_clean": "0.59",
+ "lqr_to": "0.87",
+ "med0": "1.14",
+ "med20": "1.04",
+ "med50": "1.07",
+ "to_runs": "23",
+ "rel0": "1.16",
+ "rel20": "1.05",
+ "rel50": "1.03",
+ "s2text": "CL-Both keeps the lower ground-truth error on 5 of 5 seeds (mean RMSE$_5$ 483 against 619\\,mm for LQR; 488\\,mm without filtering), but its median paired S2 activity ratio rises from 1.33 to 1.54: the filter does not reduce the maneuver activity of the adaptive law. The remaining runs and per-seed values are in \\suppref{} (Table~\\ref{tab:r2-sitl})."
+}

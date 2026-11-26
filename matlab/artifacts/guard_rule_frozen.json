@@ -1,0 +1,1 @@
+{"frozen_at":"07-Nov-2026 21:02:53","criterion":"max(maximum over 20 training seeds, mean + 3 sample standard deviations) <= fixed original S7 budget","candidate_set":"none/outer 40,80,160; inner 160,320,640; both 640,1280,2560","training_seeds":"4001:4020","validation_seeds":"5001:5100","scope":"Empirical sensitivity rule, not a distribution-free chance guarantee"}

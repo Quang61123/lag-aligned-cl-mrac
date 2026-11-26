@@ -1,0 +1,5 @@
+menuconfig MODULES_CL_MRAC
+	bool "cl_mrac"
+	default n
+	---help---
+		External cascade controller (LQR / guarded CL-Both) for SIH SITL

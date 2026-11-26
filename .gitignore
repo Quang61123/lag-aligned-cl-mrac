@@ -1,0 +1,30 @@
+# generated outputs
+matlab/runs/
+matlab/generated_latex/
+matlab/submission_validation_*/
+matlab/review_improvements_*/
+matlab/guard_mc_*/
+*.log
+!results/**/*.log
+*.tmp
+# MATLAB build and cache files
+slprj/
+codegen/
+*.slxc
+*.mex*
+*.asv
+*.m~
+# keep archived data, ignore other MAT files
+*.mat
+!matlab/artifacts/**/*.mat
+!results/**/*.mat
+# SITL build products
+sitl/core/port_check
+sitl/core/port_check.exe
+# OS and editor files
+desktop.ini
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+__pycache__/

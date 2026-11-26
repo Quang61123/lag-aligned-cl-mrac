@@ -1,0 +1,45 @@
+--- ClMrac.cpp.orig
++++ /root/px4/src/modules/cl_mrac/ClMrac.cpp	2026-11-07 17:23:46.445075188 +0700
+@@ -32,6 +32,8 @@
+ 
+ using namespace time_literals;
+ 
++static double s_gain_o = 1280.0;   // E5: CL-Both outer gain (inner = 10x), set by -G
++
+ class ClMrac : public ModuleBase<ClMrac>, public px4::WorkItem
+ {
+ public:
+@@ -99,7 +101,7 @@
+ 	if (!clmrac::inv4(_P.M, _P.Minv)) { return false; }
+ 
+ 	if (_ctrl == 0) { _C = clmrac::Config{1, 0, 0, 0, 0, 0, 0, 0.5, 0.05, 20, 60, 0, 0, 0, 1}; }
+-	else { _C = clmrac::Config{2, 0, 0, 1280, 12800, 0.25, 0.25, 2, 0.05, 20, 60, 1, 1, 1, 1}; }
++	else { _C = clmrac::Config{2, 0, 0, s_gain_o, 10.0 * s_gain_o, 0.25, 0.25, 2, 0.05, 20, 60, 1, 1, 1, 1}; }
+ 
+ 	_fp = fopen(_file, "w");
+ 	if (!_fp) { PX4_ERR("cannot open %s", _file); return false; }
+@@ -202,13 +204,14 @@
+ {
+ 	int ctrl = 1, scen = 2; double T = 60; const char *file = "cl_mrac_log.csv"; bool gt = false;
+ 	int ch; int myoptind = 1; const char *myoptarg = nullptr;
+-	while ((ch = px4_getopt(argc, argv, "c:s:T:f:g", &myoptind, &myoptarg)) != EOF) {
++	while ((ch = px4_getopt(argc, argv, "c:s:T:f:gG:", &myoptind, &myoptarg)) != EOF) {
+ 		switch (ch) {
+ 		case 'c': ctrl = atoi(myoptarg); break;
+ 		case 's': scen = atoi(myoptarg); break;
+ 		case 'T': T = atof(myoptarg); break;
+ 		case 'f': file = myoptarg; break;
+ 		case 'g': gt = true; break;
++		case 'G': s_gain_o = atof(myoptarg); break;
+ 		default: return print_usage("unrecognized flag");
+ 		}
+ 	}
+@@ -223,7 +226,7 @@
+ 
+ int ClMrac::print_status()
+ {
+-	PX4_INFO("ctrl %d scen %d steps %ld done %d", _ctrl, _scen, _nstep, (int)_done);
++	PX4_INFO("ctrl %d scen %d gain %.1f steps %ld done %d", _ctrl, _scen, s_gain_o, _nstep, (int)_done);
+ 	return 0;
+ }
+ 

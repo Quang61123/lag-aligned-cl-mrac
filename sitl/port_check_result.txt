@@ -1,0 +1,2 @@
+ref_lqr.csv: steps=4000 max|dWc|=2.274e-12 rad/s  step time mean=0.21 us median=0.16 p99=0.18
+ref_clboth.csv: steps=4000 max|dWc|=3.752e-12 rad/s  step time mean=2.21 us median=2.19 p99=2.34

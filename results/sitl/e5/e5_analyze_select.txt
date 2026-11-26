@@ -1,0 +1,5 @@
+   gain  n  ratio_max  ratio_mean  ratio_of_means  passes
+0   160  5   2.360986    1.256469        1.161987   False
+1   320  5   1.672302    1.121687        1.044026   False
+2   640  5   1.757212    1.096687        1.014331   False
+SELECTED none

@@ -1,0 +1,10 @@
+,DW,TV250,RMSdLPF,rms_above_fc
+LQR,2,2,2,2
+MRAC,5,5,5,5
+NN-MRAC,3,3,3,3
+CL-att G,4,4,4,4
+CL-Inner G,6,6,7,6
+CL-Both G,7,7,8,7
+GEO-DOB,9,8,6,8
+INDI,1,1,1,1
+L1,8,9,9,9

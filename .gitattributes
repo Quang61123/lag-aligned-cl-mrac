@@ -1,0 +1,6 @@
+# Store every file byte for byte so that the SHA-256 lists in matlab/docs stay valid on all platforms.
+* -text
+*.mat binary
+*.slx binary
+*.pdf binary
+*.png binary

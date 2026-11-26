@@ -1,0 +1,2 @@
+Profile,RotorSatPct,TiltMaxDeg,TiltP95Deg,TiltLimitDeg,AtTiltLimitPct,RMSE_5to15s_mm,RMSE_last10s_mm,MaxErr_mm,Completed,Failed
+CLBoth,0,30.6731151777809,13.077605690178,35,0,28.4565268088211,28.5447009300249,46.3433836260693,1,0

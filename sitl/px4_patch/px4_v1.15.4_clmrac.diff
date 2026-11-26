@@ -1,0 +1,153 @@
+diff --git a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+index 9277ad3..3a22ef9 100644
+--- a/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
++++ b/ROMFS/px4fmu_common/init.d-posix/airframes/CMakeLists.txt
+@@ -97,6 +97,7 @@ px4_add_romfs_files(
+ 	10030_gazebo-classic_px4vision
+ 
+ 	10040_sihsim_quadx
++	10045_sihsim_clmrac
+ 	10041_sihsim_airplane
+ 	10042_sihsim_xvert
+ 
+diff --git a/boards/px4/sitl/default.px4board b/boards/px4/sitl/default.px4board
+index 7dd7ce4..35bf22d 100644
+--- a/boards/px4/sitl/default.px4board
++++ b/boards/px4/sitl/default.px4board
+@@ -10,6 +10,7 @@ CONFIG_MODULES_AIRSPEED_SELECTOR=y
+ CONFIG_MODULES_ATTITUDE_ESTIMATOR_Q=y
+ CONFIG_MODULES_CAMERA_FEEDBACK=y
+ CONFIG_MODULES_COMMANDER=y
++CONFIG_MODULES_CL_MRAC=y
+ CONFIG_MODULES_CONTROL_ALLOCATOR=y
+ CONFIG_MODULES_DATAMAN=y
+ CONFIG_MODULES_DIFFERENTIAL_DRIVE=y
+diff --git a/src/lib/version/px_update_git_header.py b/src/lib/version/px_update_git_header.py
+index 3a4fdff..e19d49c 100755
+--- a/src/lib/version/px_update_git_header.py
++++ b/src/lib/version/px_update_git_header.py
+@@ -135,7 +135,8 @@ if (os.path.exists('src/modules/mavlink/mavlink/.git')):
+ if (os.path.exists('platforms/nuttx/NuttX/nuttx/.git')):
+     nuttx_git_tags = subprocess.check_output('git -c versionsort.suffix=- tag --sort=v:refname'.split(),
+                                   cwd='platforms/nuttx/NuttX/nuttx', stderr=subprocess.STDOUT).decode('utf-8').strip()
+-    nuttx_git_tag = re.findall(r'nuttx-[0-9]+\.[0-9]+\.[0-9]+', nuttx_git_tags)[-1].replace("nuttx-", "v")
++    _t = re.findall(r'nuttx-[0-9]+\.[0-9]+\.[0-9]+', nuttx_git_tags)
++    nuttx_git_tag = _t[-1].replace("nuttx-", "v") if _t else "v0.0.0"
+     nuttx_git_tag = re.sub('-.*', '.0', nuttx_git_tag)
+     nuttx_git_version = subprocess.check_output('git rev-parse --verify HEAD'.split(),
+                                       cwd='platforms/nuttx/NuttX/nuttx', stderr=subprocess.STDOUT).decode('utf-8').strip()
+diff --git a/src/modules/simulation/sensor_baro_sim/SensorBaroSim.cpp b/src/modules/simulation/sensor_baro_sim/SensorBaroSim.cpp
+index fc70998..bee7735 100644
+--- a/src/modules/simulation/sensor_baro_sim/SensorBaroSim.cpp
++++ b/src/modules/simulation/sensor_baro_sim/SensorBaroSim.cpp
+@@ -41,7 +41,7 @@ SensorBaroSim::SensorBaroSim() :
+ 	ModuleParams(nullptr),
+ 	ScheduledWorkItem(MODULE_NAME, px4::wq_configurations::hp_default)
+ {
+-	srand(1234); // initialize the random seed once before calling generate_wgn()
++	{ const char *sd = getenv("PX4_SIH_SEED"); srand(sd ? (unsigned)atoi(sd) + 1u : 1234u); }
+ }
+ 
+ SensorBaroSim::~SensorBaroSim()
+diff --git a/src/modules/simulation/simulator_sih/sih.cpp b/src/modules/simulation/simulator_sih/sih.cpp
+index 1fa0765..b38dfb2 100644
+--- a/src/modules/simulation/simulator_sih/sih.cpp
++++ b/src/modules/simulation/simulator_sih/sih.cpp
+@@ -268,7 +268,8 @@ void Sih::parameters_updated()
+ 
+ void Sih::init_variables()
+ {
+-	srand(1234);    // initialize the random seed once before calling generate_wgn()
++	// seed from PX4_SIH_SEED (default 1234 as upstream)
++	{ const char *sd = getenv("PX4_SIH_SEED"); srand(sd ? (unsigned)atoi(sd) : 1234u); }
+ 
+ 	_p_I = Vector3f(0.0f, 0.0f, 0.0f);
+ 	_v_I = Vector3f(0.0f, 0.0f, 0.0f);
+@@ -304,7 +305,17 @@ void Sih::generate_force_and_torques()
+ 		_Mt_B = Vector3f(_L_ROLL * _T_MAX * (-_u[0] + _u[1] + _u[2] - _u[3]),
+ 				 _L_PITCH * _T_MAX * (+_u[0] - _u[1] + _u[2] - _u[3]),
+ 				 _Q_MAX * (+_u[0] + _u[1] - _u[2] - _u[3]));
+-		_Fa_I = -_KDV * _v_I;   // first order drag to slow down the aircraft
++		// drag relative to the air mass; wind profile gated by SIH_WIND_MODE
++		{
++			actuator_armed_s armed;
++			if (_armed_sub.update(&armed)) {
++				if (armed.armed && _arm_time == 0) { _arm_time = hrt_absolute_time(); }
++				if (!armed.armed) { _arm_time = 0; }
++			}
++			const float tw = (_arm_time > 0) ? 1e-6f * (float)(hrt_absolute_time() - _arm_time) : 0.f;
++			_wind_I = (_sih_wind_mode.get() == 1 && _arm_time > 0) ? wind_profile(tw) : Vector3f();
++		}
++		_Fa_I = -_KDV * (_v_I - _wind_I);   // first order drag relative to the air
+ 		_Ma_B = -_KDW * _w_B;   // first order angular damper
+ 
+ 	} else if (_vehicle == VehicleType::FW) {
+@@ -712,3 +723,17 @@ extern "C" __EXPORT int simulator_sih_main(int argc, char *argv[])
+ {
+ 	return Sih::main(argc, argv);
+ }
++
++// deterministic wind profile in NED (m/s), t = time since arming (s).
++// Mean (2.0, -1.5, 0) m/s, two sinusoids and a gust of +2 m/s north between 30 s and 40 s
++// with 1 s cosine ramps.  Used only when SIH_WIND_MODE = 1.
++matrix::Vector3f Sih::wind_profile(float t) const
++{
++	float g = 0.f;
++	if (t > 30.f && t < 31.f) { g = 0.5f * (1.f - cosf(M_PI_F * (t - 30.f))); }
++	else if (t >= 31.f && t <= 39.f) { g = 1.f; }
++	else if (t > 39.f && t < 40.f) { g = 0.5f * (1.f + cosf(M_PI_F * (t - 39.f))); }
++	return Vector3f(2.0f + 0.8f * sinf(0.4f * t) + 2.0f * g,
++			-1.5f + 0.6f * sinf(0.9f * t + 1.0f),
++			0.3f * sinf(1.3f * t));
++}
+diff --git a/src/modules/simulation/simulator_sih/sih.hpp b/src/modules/simulation/simulator_sih/sih.hpp
+index a422797..3aa65bb 100644
+--- a/src/modules/simulation/simulator_sih/sih.hpp
++++ b/src/modules/simulation/simulator_sih/sih.hpp
+@@ -72,6 +72,7 @@
+ #include <uORB/topics/parameter_update.h>
+ #include <uORB/topics/airspeed.h>
+ #include <uORB/topics/actuator_outputs.h>
++#include <uORB/topics/actuator_armed.h>
+ #include <uORB/topics/distance_sensor.h>
+ #include <uORB/topics/vehicle_angular_velocity.h>
+ #include <uORB/topics/vehicle_attitude.h>
+@@ -130,6 +131,10 @@ private:
+ 
+ 	uORB::SubscriptionInterval _parameter_update_sub{ORB_ID(parameter_update), 1_s};
+ 	uORB::Subscription _actuator_out_sub{ORB_ID(actuator_outputs)};
++	uORB::Subscription _armed_sub{ORB_ID(actuator_armed)};
++	hrt_abstime _arm_time{0};
++	matrix::Vector3f _wind_I{};
++	matrix::Vector3f wind_profile(float t) const;
+ 
+ 	// hard constants
+ 	static constexpr uint16_t NB_MOTORS = 6;
+@@ -280,6 +285,7 @@ private:
+ 		(ParamFloat<px4::params::SIH_DISTSNSR_MAX>) _sih_distance_snsr_max,
+ 		(ParamFloat<px4::params::SIH_DISTSNSR_OVR>) _sih_distance_snsr_override,
+ 		(ParamFloat<px4::params::SIH_T_TAU>) _sih_thrust_tau,
+-		(ParamInt<px4::params::SIH_VEHICLE_TYPE>) _sih_vtype
++		(ParamInt<px4::params::SIH_VEHICLE_TYPE>) _sih_vtype,
++		(ParamInt<px4::params::SIH_WIND_MODE>) _sih_wind_mode
+ 	)
+ };
+diff --git a/src/modules/simulation/simulator_sih/sih_params.c b/src/modules/simulation/simulator_sih/sih_params.c
+index 60dd336..0074ef0 100644
+--- a/src/modules/simulation/simulator_sih/sih_params.c
++++ b/src/modules/simulation/simulator_sih/sih_params.c
+@@ -338,3 +338,14 @@ PARAM_DEFINE_FLOAT(SIH_T_TAU, 0.05f);
+  * @group Simulation In Hardware
+  */
+ PARAM_DEFINE_INT32(SIH_VEHICLE_TYPE, 0);
++
++/**
++ * Wind profile
++ *
++ * 0: no wind. 1: deterministic wind profile (see Sih::wind_profile).
++ *
++ * @value 0 None
++ * @value 1 deterministic profile
++ * @group Simulation In Hardware
++ */
++PARAM_DEFINE_INT32(SIH_WIND_MODE, 0);
